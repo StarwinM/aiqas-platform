@@ -1,5 +1,13 @@
 # 11 Supervisor feedback
 
-11 Supervisor feedback
+Supervisor: Sadirmekova Zhanna Bakirbayevna.
 
-Supervisor: Sadirmekova Zhanna Bakirbayevna. Substantive feedback and the resulting revisions have not yet been recorded for this submission. No supervisor approval or completed review is claimed. This section remains pending.
+Stage 1 (probationary period 1) was submitted at tag `prob-period-1`. The supervisor's feedback is in GitHub issues [#1](https://github.com/StarwinM/aiqas-platform/issues/1) (November 7, 2026) and [#2](https://github.com/StarwinM/aiqas-platform/issues/2) (November 9, 2026). Both ask for the same deliverables by the next meeting. Each point and our response are recorded below. A status is "done" only where evidence is linked.
+
+| # | Feedback (summary) | Response | Status / evidence |
+|---|---|---|---|
+| 1 | Confirm organizer needs: walk through one recent event with a club representative. Record how requests, attendance and reporting were handled, where errors happened and how long each step took. Issue #2 asks for the time of three processes as the baseline for comparison with AIQAS. | Interview guide and recording template prepared. The interview is with one organizer of a real club, about one past event. | **Open.** Guide: [12-organizer-process-interview.md](12-organizer-process-interview.md). Results to be added after the interview. |
+| 2 | Show the core scenario in a working prototype: organizer publishes, student registers and gets a QR ticket, organizer confirms attendance, the record appears in the report. On the same example, show two students competing for the last seat and a repeated scan of one QR ticket. Save the check results with the application version. | Working prototype (Go API, PostgreSQL, Next.js) with automated tests V-01–V-06 and an end-to-end HTTP test of exactly this scenario. `make verify` saves the results with version, commit and environment. | **Implemented**, pending review by the second member. Code: `backend/`, `frontend/`. Results: [`verification/results/`](../verification/results/). |
+| 3 | Check the AI-assistant decision against the approved topic. If AI is mandatory, describe one function and its acceptance criterion. Report the AITU SSO status separately. | AI assistant is not part of the mandatory scope and stays in P1. SSO is reported separately as not integrated, depending on university access. | **Done** in the README ("Scope: v1 and later stages"). |
+| 4 | Move stage materials from `DEMO-38-prob-period-1` into `main` through a pull request. Record each participant's contribution. Update the README with the survey results. | Pull request from a branch based on `DEMO-38-prob-period-1`, with the prototype added. README rewritten: stage 1 materials, implemented features, v1 vs later stages, survey results, contributions table. | **Prepared**, PR to be opened and reviewed. |
+| 5 | (Issue #2) README: link the stage 1 materials, state what is implemented, separate v1 from later stages. | See point 4. | **Done** in the README. |

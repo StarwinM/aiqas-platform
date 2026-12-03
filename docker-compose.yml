@@ -1,0 +1,47 @@
+# Local demo of the AIQAS prototype. All accounts and data are synthetic.
+#   make up      -> http://localhost:3000
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: aiqas
+      POSTGRES_PASSWORD: aiqas-local-only
+      POSTGRES_DB: aiqas
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aiqas -d aiqas"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build:
+      context: ./backend
+      args:
+        VERSION: ${AIQAS_VERSION:-0.1.0-dev}
+        COMMIT: ${AIQAS_COMMIT:-unknown}
+        BUILD_TIME: ${AIQAS_BUILD_TIME:-unknown}
+    environment:
+      DATABASE_URL: postgres://aiqas:aiqas-local-only@db:5432/aiqas?sslmode=disable
+      DEMO_MODE: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  web:
+    build:
+      context: ./frontend
+    environment:
+      API_URL: http://api:8080
+    depends_on:
+      - api
+    ports:
+      - "127.0.0.1:3000:3000"
+
+volumes:
+  pgdata:
