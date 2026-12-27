@@ -36,6 +36,54 @@ https://journals.sagepub.com/doi/10.1177/21582440261421375
 
 https://link.springer.com/article/10.1007/s10648-019-09498-w
 
+[L9] Blancaflor, E. B., Dela Cruz, G. A. B., Rabanal, R. S. C., Ramos, J. P. S. (2021). Cardinal Connect: A Student Organization Events Management System. Proceedings of the 8th International Conference on Management of e-Commerce and e-Government, 105–111.
+
+https://doi.org/10.1145/3483816.3483835
+
+[L10] Hadiwiyanti, R., Suryanto, T. L. M., Safitri, E. M. (2022). Evaluation of Campus Event Management Information System Using System Usability Scale Method. 2022 IEEE 8th Information Technology International Seminar (ITIS), 350–353.
+
+https://doi.org/10.1109/ITIS57155.2022.10009978
+
+[L11] Mohd Akin, N. I. A., Ahmad, M., Manaf, M., Arifin, N., Mohd Zain, N. A. (2024). Development of Mobile Application for College Event Attendance System. Journal of Mathematics and Computing Science, 10(2), 13–24.
+
+https://doi.org/10.24191/jmcs.v10i2.4265
+
+[L12] Ayop, Z., Yee, C., Anawar, S., Hamid, E., Syahrul, M. (2018). Location-aware Event Attendance System using QR Code and GPS Technology. International Journal of Advanced Computer Science and Applications, 9(9). Direct analogue outside the main five-year window.
+
+https://doi.org/10.14569/ijacsa.2018.090959
+
+[L13] Liew, K. J., Tan, T. H. (2021). QR Code-Based Student Attendance System. 2021 2nd Asia Conference on Computers and Communications (ACCC), 10–14.
+
+https://doi.org/10.1109/ACCC54619.2021.00009
+
+[L14] Abdul Aziz, A., Ismail, M. N. I. (2026). An Empirical Study on the Usability and Performance of the eCONDEV+ Event Management System. International Journal on e-Learning and Higher Education, 21(3), 86–95.
+
+https://doi.org/10.24191/ijelhe.v21n3.2138
+
+[L15] Bailis, P., Fekete, A., Franklin, M. J., Ghodsi, A., Hellerstein, J. M., Stoica, I. (2015). Feral Concurrency Control: An Empirical Investigation of Modern Application Integrity. Proceedings of the 2015 ACM SIGMOD International Conference on Management of Data, 1327–1342. Primary source outside the main five-year window.
+
+https://doi.org/10.1145/2723372.2737784
+
+[L16] Warszawski, T., Bailis, P. (2017). ACIDRain: Concurrency-Related Attacks on Database-Backed Web Applications. Proceedings of the 2017 ACM International Conference on Management of Data, 5–20. Primary source outside the main five-year window.
+
+https://doi.org/10.1145/3035918.3064037
+
+[L17] Tang, C., Wang, Z., Zhang, X., Yu, Q., Zang, B., Guan, H., Chen, H. (2022). Ad Hoc Transactions in Web Applications: The Good, the Bad, and the Ugly. Proceedings of the 2022 International Conference on Management of Data, 4–18.
+
+https://doi.org/10.1145/3514221.3526120
+
+[L18] Huang, H., Shen, B., Zhong, L., Zhou, Y. (2023). Protecting Data Integrity of Web Applications with Database Constraints Inferred from Application Code. Proceedings of the 28th ACM International Conference on Architectural Support for Programming Languages and Operating Systems, Volume 2, 632–645.
+
+https://doi.org/10.1145/3575693.3575699
+
+[L19] Qiu, Z., Shao, S., Zhao, Q., Jin, G. (2021). A Characteristic Study of Deadlocks in Database-Backed Web Applications. 2021 IEEE 32nd International Symposium on Software Reliability Engineering (ISSRE), 510–521.
+
+https://doi.org/10.1109/ISSRE52982.2021.00059
+
+[L20] Ports, D. R. K., Grittner, K. (2012). Serializable Snapshot Isolation in PostgreSQL. Proceedings of the VLDB Endowment, 5(12), 1850–1861. Primary source for the DBMS used, outside the main five-year window.
+
+https://doi.org/10.14778/2367502.2367523
+
 [A1] CampusGroups. Centralize and Manage Events & Calendars.
 
 https://www.campusgroups.com/product/events-calendars/
