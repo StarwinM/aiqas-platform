@@ -1,0 +1,78 @@
+%% AIQAS core-flow schema: migrations 0001_core_flow and 0002_registration_deadline.
+%% The service table schema_migrations is omitted.
+erDiagram
+    direction LR
+
+    clubs ||--o{ club_organizers : "is managed by"
+    users ||--o{ club_organizers : "manages"
+    users ||--o{ sessions : "logs in with"
+    clubs ||--o{ events : "hosts"
+    users ||--o{ events : "creates"
+    events ||--o{ registrations : "receives"
+    users ||--o{ registrations : "makes"
+    registrations ||--o| attendance : "is confirmed by"
+    events ||--o{ attendance : "collects"
+    users ||--o{ attendance : "checks in"
+    events ||--o{ scan_log : "logs"
+    users ||--o{ scan_log : "scans"
+
+    users {
+        bigint id PK
+        text email UK
+        text full_name
+        text role "student, organizer or admin"
+        timestamptz created_at
+    }
+    sessions {
+        text token PK
+        bigint user_id FK
+        timestamptz created_at
+        timestamptz expires_at
+    }
+    clubs {
+        bigint id PK
+        text name UK
+    }
+    club_organizers {
+        bigint club_id PK, FK
+        bigint user_id PK, FK
+    }
+    events {
+        bigint id PK
+        bigint club_id FK
+        text title
+        text description
+        text location
+        timestamptz starts_at
+        timestamptz ends_at "after starts_at"
+        timestamptz registration_deadline "not after starts_at"
+        int capacity "greater than 0"
+        int registered_count "from 0 to capacity"
+        text status "draft, published or cancelled"
+        bigint created_by FK
+        timestamptz created_at
+        timestamptz published_at "nullable"
+    }
+    registrations {
+        bigint id PK
+        bigint event_id FK "one active row per event and user"
+        bigint user_id FK
+        text status "active or cancelled"
+        text ticket_code UK
+        timestamptz created_at
+        timestamptz cancelled_at "nullable"
+    }
+    attendance {
+        bigint registration_id PK, FK "one check-in per ticket"
+        bigint event_id FK
+        timestamptz checked_in_at
+        bigint checked_in_by FK
+    }
+    scan_log {
+        bigint id PK
+        bigint event_id FK
+        text ticket_code "as scanned, not a foreign key"
+        text result
+        bigint scanned_by FK
+        timestamptz scanned_at
+    }
