@@ -602,6 +602,28 @@ func TestV02_EventValidationAndDraftVisibility(t *testing.T) {
 	t.Logf("RESULT V-02: invalid event rejected with 6 field errors; end before start and deadline after start rejected; draft hidden from students until published")
 }
 
+// A draft that waited past its registration deadline must not reach the catalog.
+func TestV02_CannotPublishAfterDeadline(t *testing.T) {
+	f := newFixture(t, 1)
+	ctx := context.Background()
+	draft, err := f.svc.CreateEvent(ctx, f.organizer, f.eventInput(time.Now().Add(time.Hour), 3))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(ctx,
+		`UPDATE events SET registration_deadline = now() - interval '1 minute' WHERE id = $1`, draft.ID); err != nil {
+		t.Fatal(err)
+	}
+	var ve *core.ValidationError
+	if _, err := f.svc.PublishEvent(ctx, f.organizer, draft.ID); !errors.As(err, &ve) || ve.Fields["registration_deadline"] == "" {
+		t.Fatalf("publish after deadline: %v, want validation error on registration_deadline", err)
+	}
+	if _, err := f.svc.GetVisibleEvent(ctx, f.students[0], draft.ID); !errors.Is(err, core.ErrNotFound) {
+		t.Fatalf("student sees the draft: %v", err)
+	}
+	t.Logf("RESULT V-02b: a draft with a passed registration deadline cannot be published and stays hidden from students")
+}
+
 // ---------------------------------------------------------------- V-06 report
 
 func TestV06_ReportMatchesStoredRecords(t *testing.T) {

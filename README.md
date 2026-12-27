@@ -31,7 +31,7 @@ The prototype runs locally with Docker Compose and uses synthetic demo accounts 
 
 | Step | What works | Correctness guarantee |
 |---|---|---|
-| Publish | An organizer creates a draft for their club (start, end, registration deadline, seats) and publishes it. Students cannot see drafts. | Organizer scope is checked on the server, with field validation. The end must be after the start and the deadline not after the start. |
+| Publish | An organizer creates a draft for their club (start, end, registration deadline, seats) and publishes it. Students cannot see drafts. | Organizer scope is checked on the server, with field validation. The end must be after the start and the deadline not after the start. A draft whose deadline has passed cannot be published. |
 | Register | A student sees the free seats and the deadline and registers. After the deadline registration is closed. | One conditional `UPDATE` takes the seat in the same transaction as the registration row. A partial unique index allows at most one active registration per student. A repeated request returns the same ticket. |
 | Ticket | Each registration has a random ticket code shown as a QR code in "My tickets". | 120-bit random code, unique in the database. |
 | Cancel | A student cancels and the seat is released. | Releasing the seat twice is impossible. A ticket cannot be cancelled after check-in or after the event has started. |
@@ -57,6 +57,7 @@ Run `make verify`. It starts PostgreSQL, recreates a test database, runs `go vet
 | V-05d | Scans more than 2 hours before the start, inside the window and after the end | Accepted only inside the window |
 | V-01, V-02 | Wrong role or another club's organizer; invalid event data; drafts | Rejected on the server |
 | V-06 | Report on a known data set | Totals equal the stored rows; consistency check passes |
+| V-02b | Publishing a draft after its registration deadline | Rejected; the draft stays hidden |
 | E2E | The full flow over HTTP: publish, register, last-seat race, double scan, report, CSV | As above, through the real API |
 
 These are functional and concurrency checks on a developer machine. They are not the load test (V-08) or a field pilot, and they do not measure organizer time savings.

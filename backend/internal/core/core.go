@@ -351,6 +351,8 @@ func (s *Service) GetVisibleEvent(ctx context.Context, user User, id int64) (Eve
 }
 
 // PublishEvent makes a draft visible in the catalog. Publishing twice is a no-op.
+// A draft whose registration deadline has passed cannot be published, because
+// students would see free seats they cannot take.
 func (s *Service) PublishEvent(ctx context.Context, user User, id int64) (Event, error) {
 	e, err := s.GetEvent(ctx, id)
 	if err != nil {
@@ -368,6 +370,9 @@ func (s *Service) PublishEvent(ctx context.Context, user User, id int64) (Event,
 		return e, nil
 	case "cancelled":
 		return Event{}, ErrEventNotOpen
+	}
+	if !e.RegistrationDeadline.After(s.now()) {
+		return Event{}, &ValidationError{Fields: map[string]string{"registration_deadline": "must be in the future"}}
 	}
 	if _, err := s.db.Exec(ctx,
 		`UPDATE events SET status = 'published', published_at = now()

@@ -58,7 +58,10 @@ function Organizer() {
 
   async function publish(e: EventT) {
     try { await api(`/events/${e.id}/publish`, { method: "POST" }); load(); }
-    catch { setMsg({ kind: "bad", text: "Не удалось опубликовать" }); }
+    catch (err) {
+      setMsg({ kind: "bad", text: err instanceof ApiError && err.fields?.registration_deadline
+        ? "Срок регистрации уже прошёл. Создайте мероприятие заново с новым сроком." : "Не удалось опубликовать" });
+    }
   }
 
   const err = (k: string) => fieldErrors[k] && <span className="field-error">{fieldErrors[k]}</span>;
@@ -99,7 +102,9 @@ function Organizer() {
                   <td>{e.registered_count} / {e.capacity}</td>
                   <td><span className={`pill ${e.status}`}>{e.status === "draft" ? "черновик" : e.status === "published" ? "опубликовано" : "отменено"}</span></td>
                   <td className="row">
-                    {e.status === "draft" && <button onClick={() => publish(e)}>Опубликовать</button>}
+                    {e.status === "draft" && (new Date(e.registration_deadline) > new Date()
+                      ? <button onClick={() => publish(e)}>Опубликовать</button>
+                      : <span className="muted small">Срок регистрации прошёл, опубликовать нельзя</span>)}
                     {e.status === "published" && <>
                       <Link className="btn" href={`/organizer/events/${e.id}/scan`}>Отметка QR</Link>
                       <Link className="btn secondary" href={`/organizer/events/${e.id}/report`}>Отчёт</Link>
