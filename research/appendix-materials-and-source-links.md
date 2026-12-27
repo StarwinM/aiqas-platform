@@ -4,7 +4,9 @@ Appendix Materials and source links
 
 Tagged package https://github.com/StarwinM/aiqas-platform/tree/prob-period-1
 
-Original Paper prototype https://app.paper.design/file/01M4N0NETW9ZS7E1S9XRYVX5NA/p-1-0
+High-fidelity P0 mockups https://github.com/StarwinM/aiqas-platform/tree/main/prototype/src/hifi
+
+First version of the mockups in Paper (superseded) https://app.paper.design/file/01M4N0NETW9ZS7E1S9XRYVX5NA/p-1-0
 
 Winter diagram sources https://github.com/StarwinM/aiqas-platform/tree/prob-period-1/diagrams/src
 
