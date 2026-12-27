@@ -16,17 +16,17 @@ FR-02 / P0 | Roles and Access Scopes | Student cannot edit another user's event;
 
 FR-03 / P0 | Catalog and Filters | Published events displayed; combination of tags, date, and status matches test set. | Functional scenarios.
 
-FR-04 / P0 | Creation and Publishing | Event contains title, club, time, location, capacity, and deadline; invalid fields block publishing. | Positive and negative form tests.
+FR-04 / P0 | Creation and Publishing | Event contains title, club, time, location, capacity, and deadline; invalid fields or a passed deadline block publishing. | Positive and negative form tests.
 
-FR-05 / P0 | Registration and Capacity | For 100 seats under 1,000 concurrent attempts, max 100 confirmations; with enough unique valid attempts — exactly 100. | Load test and DB check.
+FR-05 / P0 | Registration and Capacity | For 100 seats under 1,000 concurrent attempts, max 100 confirmations; with enough unique valid attempts — exactly 100. Registration closes at the deadline. | Load test and DB check.
 
 FR-06 / P0 | Protection Against Duplicate Registration | Resubmission by same student does not create a second active registration or occupy additional seat. | Repeated and parallel requests.
 
-FR-07 / P0 | Participation Cancellation | Cancellation changes status once and releases seat once; history preserved. | Repeat and concurrent cancellation.
+FR-07 / P0 | Participation Cancellation | Cancellation changes status once and releases seat once; history preserved. Possible until the event starts and only before check-in. | Repeat and concurrent cancellation.
 
 FR-08 / P0 | Ticket and Status | After successful registration ticket accessible to owner; other ticket restricted; cancelled ticket does not confirm attendance. | Owner and status check.
 
-FR-09 / P0 | Attendance Confirmation | Authorized verifier confirms ticket for target event; retry does not create second attendance record. | QR, duplicates, and wrong event.
+FR-09 / P0 | Attendance Confirmation | Authorized verifier confirms ticket for target event; retry does not create second attendance record. Tickets are accepted from 2 hours before the start until the end of the event. | QR, duplicates, and wrong event.
 
 FR-10 / P0 | List and Report | For permitted event, list and CSV/PDF reflect confirmed registrations and attendances without duplicates. | Reconciliation with control set.
 

@@ -88,7 +88,7 @@ Initial Git evidence: README commit 18e9190ba0622230cfba0bb7f3b57dc45aa5d8d5 by 
 
 Commit evidence: https://github.com/StarwinM/aiqas-platform/commit/18e9190ba0622230cfba0bb7f3b57dc45aa5d8d5
 
-Task ownership and Git authorship are distinct. DEMO-34 is assigned to Galymzhan, while the initial README commit was published by Miras. Materials attributed in YouTrack retain their task ownership; packaging commits made through StarwinM belong to Miras. Galymzhan’s own commits start with the core-flow prototype (commits 8923dbd and 4e7f932, pull request 3, December 3, 2026). Miras reviewed that pull request after it was merged; from the next one on, review comes before the merge.
+Task ownership and Git authorship are distinct. DEMO-34 is assigned to Galymzhan, while the initial README commit was published by Miras. Materials attributed in YouTrack retain their task ownership; packaging commits made through StarwinM belong to Miras. Galymzhan’s own commits start with the core-flow prototype (commits 8923dbd and 4e7f932, pull request 3, December 3, 2026). Miras reviewed that pull request after it was merged. Galymzhan merged pull requests 11–17 on December 27, 2026 and commented on them afterwards; the problems found are corrected in follow-up pull requests. From now on a pull request is merged only after the other member approves it.
 
 Use personal identifiable accounts, task branches, descriptive commits with DEMO IDs, and pull requests explaining changes and checks. The other member performs real review before merge; record revisions and link the PR/commit back to YouTrack. Mark Done only when acceptance criteria are met.
 
