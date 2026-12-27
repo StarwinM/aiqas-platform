@@ -1,5 +1,8 @@
 # Submission checklist
 
+This checklist describes the package submitted at tag prob-period-1 (October 23, 2026).
+The current state is in [research/11-supervisor-feedback.md](../research/11-supervisor-feedback.md).
+
 - Prepared consolidated report with eleven sections in order and a populated contents page.
 - Prepared original editable Winter diagram scenes and readable exports.
 - Prepared original screen exports, five P0 scenario sheets and editable SVG sources.
