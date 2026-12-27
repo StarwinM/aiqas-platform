@@ -29,6 +29,7 @@ var (
 	ErrEventFull     = errors.New("no seats left")
 	ErrEventNotOpen  = errors.New("event is not open for registration")
 	ErrAlreadyMarked = errors.New("attendance already confirmed; registration cannot be cancelled")
+	ErrEventStarted  = errors.New("event has already started; registration cannot be cancelled")
 )
 
 // Roles.
@@ -59,18 +60,20 @@ type User struct {
 
 // Event as returned to clients. SeatsLeft is derived from the stored count.
 type Event struct {
-	ID              int64      `json:"id"`
-	ClubID          int64      `json:"club_id"`
-	ClubName        string     `json:"club_name"`
-	Title           string     `json:"title"`
-	Description     string     `json:"description"`
-	Location        string     `json:"location"`
-	StartsAt        time.Time  `json:"starts_at"`
-	Capacity        int        `json:"capacity"`
-	RegisteredCount int        `json:"registered_count"`
-	SeatsLeft       int        `json:"seats_left"`
-	Status          string     `json:"status"`
-	PublishedAt     *time.Time `json:"published_at,omitempty"`
+	ID                   int64      `json:"id"`
+	ClubID               int64      `json:"club_id"`
+	ClubName             string     `json:"club_name"`
+	Title                string     `json:"title"`
+	Description          string     `json:"description"`
+	Location             string     `json:"location"`
+	StartsAt             time.Time  `json:"starts_at"`
+	EndsAt               time.Time  `json:"ends_at"`
+	RegistrationDeadline time.Time  `json:"registration_deadline"`
+	Capacity             int        `json:"capacity"`
+	RegisteredCount      int        `json:"registered_count"`
+	SeatsLeft            int        `json:"seats_left"`
+	Status               string     `json:"status"`
+	PublishedAt          *time.Time `json:"published_at,omitempty"`
 }
 
 // Registration is a student's place at an event; TicketCode is encoded in the QR.
@@ -167,12 +170,12 @@ func (s *Service) DeleteSession(ctx context.Context, token string) error {
 // ---------------------------------------------------------------- events
 
 const eventColumns = `e.id, e.club_id, c.name, e.title, e.description, e.location, e.starts_at,
-	e.capacity, e.registered_count, e.status, e.published_at`
+	e.ends_at, e.registration_deadline, e.capacity, e.registered_count, e.status, e.published_at`
 
 func scanEvent(row pgx.Row) (Event, error) {
 	var e Event
 	err := row.Scan(&e.ID, &e.ClubID, &e.ClubName, &e.Title, &e.Description, &e.Location,
-		&e.StartsAt, &e.Capacity, &e.RegisteredCount, &e.Status, &e.PublishedAt)
+		&e.StartsAt, &e.EndsAt, &e.RegistrationDeadline, &e.Capacity, &e.RegisteredCount, &e.Status, &e.PublishedAt)
 	e.SeatsLeft = e.Capacity - e.RegisteredCount
 	return e, err
 }
@@ -225,12 +228,14 @@ func (s *Service) OrganizerClubs(ctx context.Context, userID int64) ([]struct {
 
 // CreateEventInput is what an organizer submits. The event starts as a draft.
 type CreateEventInput struct {
-	ClubID      int64     `json:"club_id"`
-	Title       string    `json:"title"`
-	Description string    `json:"description"`
-	Location    string    `json:"location"`
-	StartsAt    time.Time `json:"starts_at"`
-	Capacity    int       `json:"capacity"`
+	ClubID               int64     `json:"club_id"`
+	Title                string    `json:"title"`
+	Description          string    `json:"description"`
+	Location             string    `json:"location"`
+	StartsAt             time.Time `json:"starts_at"`
+	EndsAt               time.Time `json:"ends_at"`
+	RegistrationDeadline time.Time `json:"registration_deadline"`
+	Capacity             int       `json:"capacity"`
 }
 
 // ValidationError lists invalid fields.
@@ -251,6 +256,18 @@ func (in CreateEventInput) validate(now time.Time) error {
 		f["starts_at"] = "required"
 	} else if !in.StartsAt.After(now) {
 		f["starts_at"] = "must be in the future"
+	}
+	if in.EndsAt.IsZero() {
+		f["ends_at"] = "required"
+	} else if !in.EndsAt.After(in.StartsAt) {
+		f["ends_at"] = "must be after the start"
+	}
+	if in.RegistrationDeadline.IsZero() {
+		f["registration_deadline"] = "required"
+	} else if in.RegistrationDeadline.After(in.StartsAt) {
+		f["registration_deadline"] = "must not be after the start"
+	} else if !in.RegistrationDeadline.After(now) {
+		f["registration_deadline"] = "must be in the future"
 	}
 	if in.Capacity <= 0 {
 		f["capacity"] = "must be greater than 0"
@@ -293,10 +310,10 @@ func (s *Service) CreateEvent(ctx context.Context, user User, in CreateEventInpu
 	}
 	var id int64
 	err = s.db.QueryRow(ctx,
-		`INSERT INTO events (club_id, title, description, location, starts_at, capacity, created_by)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+		`INSERT INTO events (club_id, title, description, location, starts_at, ends_at, registration_deadline, capacity, created_by)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
 		in.ClubID, strings.TrimSpace(in.Title), strings.TrimSpace(in.Description),
-		strings.TrimSpace(in.Location), in.StartsAt, in.Capacity, user.ID).Scan(&id)
+		strings.TrimSpace(in.Location), in.StartsAt, in.EndsAt, in.RegistrationDeadline, in.Capacity, user.ID).Scan(&id)
 	if err != nil {
 		return Event{}, err
 	}
@@ -433,7 +450,7 @@ func (s *Service) registerOnce(ctx context.Context, userID, eventID int64) (Regi
 
 	tag, err := tx.Exec(ctx,
 		`UPDATE events SET registered_count = registered_count + 1
-		  WHERE id = $1 AND status = 'published' AND starts_at > now()
+		  WHERE id = $1 AND status = 'published' AND registration_deadline > now()
 		    AND registered_count < capacity`, eventID)
 	if err != nil {
 		return Registration{}, false, err
@@ -457,10 +474,10 @@ func (s *Service) registerOnce(ctx context.Context, userID, eventID int64) (Regi
 
 func (s *Service) whyClosed(ctx context.Context, tx pgx.Tx, eventID int64) error {
 	var status string
-	var full, started bool
+	var full, closed bool
 	err := tx.QueryRow(ctx,
-		`SELECT status, registered_count >= capacity, starts_at <= now() FROM events WHERE id = $1`,
-		eventID).Scan(&status, &full, &started)
+		`SELECT status, registered_count >= capacity, registration_deadline <= now() FROM events WHERE id = $1`,
+		eventID).Scan(&status, &full, &closed)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		return ErrNotFound
@@ -468,7 +485,7 @@ func (s *Service) whyClosed(ctx context.Context, tx pgx.Tx, eventID int64) error
 		return err
 	case status == "draft":
 		return ErrNotFound // drafts are invisible to students
-	case status != "published" || started:
+	case status != "published" || closed:
 		return ErrEventNotOpen
 	case full:
 		return ErrEventFull
@@ -487,7 +504,7 @@ func scanRegistration(row pgx.Row) (Registration, error) {
 
 // CancelRegistration releases the student's seat. Cancelling twice is a no-op
 // and releases the seat only once. A ticket that was already used for check-in
-// cannot be cancelled.
+// cannot be cancelled, and neither can any ticket once the event has started.
 func (s *Service) CancelRegistration(ctx context.Context, user User, registrationID int64) (Registration, error) {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
@@ -514,6 +531,14 @@ func (s *Service) CancelRegistration(ctx context.Context, user User, registratio
 	}
 	if attended {
 		return Registration{}, ErrAlreadyMarked
+	}
+	var started bool
+	if err := tx.QueryRow(ctx,
+		`SELECT starts_at <= now() FROM events WHERE id = $1`, reg.EventID).Scan(&started); err != nil {
+		return Registration{}, err
+	}
+	if started {
+		return Registration{}, ErrEventStarted
 	}
 	reg, err = scanRegistration(tx.QueryRow(ctx,
 		`UPDATE registrations SET status = 'cancelled', cancelled_at = now()
@@ -556,7 +581,7 @@ func (s *Service) MyTickets(ctx context.Context, user User) ([]Ticket, error) {
 		e := &t.Event
 		if err := rows.Scan(&t.ID, &t.EventID, &t.UserID, &t.Status, &t.TicketCode, &t.CreatedAt, &t.CancelledAt,
 			&e.ID, &e.ClubID, &e.ClubName, &e.Title, &e.Description, &e.Location, &e.StartsAt,
-			&e.Capacity, &e.RegisteredCount, &e.Status, &e.PublishedAt, &t.CheckedInAt); err != nil {
+			&e.EndsAt, &e.RegistrationDeadline, &e.Capacity, &e.RegisteredCount, &e.Status, &e.PublishedAt, &t.CheckedInAt); err != nil {
 			return nil, err
 		}
 		e.SeatsLeft = e.Capacity - e.RegisteredCount
@@ -574,7 +599,13 @@ const (
 	CheckInUnknownTicket   = "unknown_ticket"
 	CheckInWrongEvent      = "wrong_event"
 	CheckInCancelledTicket = "cancelled_ticket"
+	CheckInTooEarly        = "too_early"
+	CheckInEventEnded      = "event_ended"
 )
+
+// CheckInOpensBefore is how long before the start tickets can be scanned.
+// Check-in closes when the event ends.
+const CheckInOpensBefore = 2 * time.Hour
 
 // CheckInResult describes one scan.
 type CheckInResult struct {
@@ -587,7 +618,8 @@ type CheckInResult struct {
 // CheckIn confirms attendance by ticket code. The attendance table has the
 // registration as primary key and the insert uses ON CONFLICT DO NOTHING, so
 // any number of repeated or simultaneous scans yields one record. Every scan
-// attempt is written to scan_log.
+// attempt is written to scan_log. Tickets are accepted from CheckInOpensBefore
+// before the start until the end of the event.
 func (s *Service) CheckIn(ctx context.Context, user User, eventID int64, ticketCode string) (CheckInResult, error) {
 	ticketCode = strings.ToUpper(strings.TrimSpace(ticketCode))
 
@@ -598,7 +630,11 @@ func (s *Service) CheckIn(ctx context.Context, user User, eventID int64, ticketC
 	defer tx.Rollback(ctx) //nolint:errcheck
 
 	var clubID int64
-	if err := tx.QueryRow(ctx, `SELECT club_id FROM events WHERE id = $1`, eventID).Scan(&clubID); err != nil {
+	var tooEarly, ended bool
+	if err := tx.QueryRow(ctx,
+		`SELECT club_id, now() < starts_at - make_interval(secs => $2), now() >= ends_at
+		   FROM events WHERE id = $1`,
+		eventID, CheckInOpensBefore.Seconds()).Scan(&clubID, &tooEarly, &ended); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return CheckInResult{}, ErrNotFound
 		}
@@ -629,6 +665,10 @@ func (s *Service) CheckIn(ctx context.Context, user User, eventID int64, ticketC
 		res = CheckInResult{Result: CheckInWrongEvent}
 	case status != "active":
 		res.Result = CheckInCancelledTicket
+	case tooEarly:
+		res.Result = CheckInTooEarly
+	case ended:
+		res.Result = CheckInEventEnded
 	default:
 		var at time.Time
 		err = tx.QueryRow(ctx,

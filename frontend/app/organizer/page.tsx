@@ -7,9 +7,13 @@ import { api, ApiError, fmtDate, type EventT } from "../lib/api";
 
 type Club = { id: number; name: string };
 
-function defaultStart() {
-  const d = new Date(Date.now() + 3 * 24 * 3600 * 1000);
-  d.setHours(18, 0, 0, 0);
+// An emptied date field is sent as null, so the API reports it as a missing field.
+const toIso = (local: string) => (local ? new Date(local).toISOString() : null);
+
+// By default the event starts in an hour, so check-in (open from two hours
+// before the start) can be shown right after publishing.
+function hoursFromNow(hours: number) {
+  const d = new Date(Date.now() + hours * 3600 * 1000);
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
@@ -17,7 +21,7 @@ function defaultStart() {
 function Organizer() {
   const [clubs, setClubs] = useState<Club[]>([]);
   const [events, setEvents] = useState<EventT[] | null>(null);
-  const [form, setForm] = useState({ club_id: 0, title: "", description: "", location: "", starts_at: defaultStart(), capacity: 2 });
+  const [form, setForm] = useState({ club_id: 0, title: "", description: "", location: "", starts_at: hoursFromNow(1), ends_at: hoursFromNow(3), registration_deadline: hoursFromNow(1), capacity: 2 });
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<{ kind: "ok" | "bad"; text: string } | null>(null);
 
@@ -40,7 +44,8 @@ function Organizer() {
     try {
       await api<EventT>("/events", {
         method: "POST",
-        body: JSON.stringify({ ...form, capacity: Number(form.capacity), starts_at: new Date(form.starts_at).toISOString() }),
+        body: JSON.stringify({ ...form, capacity: Number(form.capacity), starts_at: toIso(form.starts_at),
+          ends_at: toIso(form.ends_at), registration_deadline: toIso(form.registration_deadline) }),
       });
       setMsg({ kind: "ok", text: "Черновик создан. Опубликуйте его, чтобы студенты увидели мероприятие." });
       setForm((f) => ({ ...f, title: "", description: "", location: "" }));
@@ -72,6 +77,8 @@ function Organizer() {
           <label>Название<input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />{err("title")}</label>
           <label>Место<input value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} />{err("location")}</label>
           <label>Начало<input type="datetime-local" value={form.starts_at} onChange={(e) => setForm({ ...form, starts_at: e.target.value })} />{err("starts_at")}</label>
+          <label>Окончание<input type="datetime-local" value={form.ends_at} onChange={(e) => setForm({ ...form, ends_at: e.target.value })} />{err("ends_at")}</label>
+          <label>Регистрация до<input type="datetime-local" value={form.registration_deadline} onChange={(e) => setForm({ ...form, registration_deadline: e.target.value })} />{err("registration_deadline")}</label>
           <label>Мест<input type="number" min={1} value={form.capacity} onChange={(e) => setForm({ ...form, capacity: Number(e.target.value) })} />{err("capacity")}</label>
         </div>
         <label>Описание<textarea rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></label>

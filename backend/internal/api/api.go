@@ -125,6 +125,8 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 		writeError(w, http.StatusConflict, "event_not_open", "event is not open for registration")
 	case errors.Is(err, core.ErrAlreadyMarked):
 		writeError(w, http.StatusConflict, "already_checked_in", err.Error())
+	case errors.Is(err, core.ErrEventStarted):
+		writeError(w, http.StatusConflict, "event_started", err.Error())
 	default:
 		s.internal(w, r, err)
 	}

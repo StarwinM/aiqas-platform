@@ -63,12 +63,14 @@ function Catalog() {
       <div className="grid">
         {events.map((e) => {
           const t = mine.get(e.id);
+          const closed = new Date(e.registration_deadline) <= new Date();
           return (
             <article key={e.id} className="card stack">
               <div>
                 <div className="muted small">{e.club_name}</div>
                 <h2 style={{ margin: ".25rem 0" }}>{e.title}</h2>
-                <div className="small">{fmtDate(e.starts_at)} · {e.location}</div>
+                <div className="small">{fmtDate(e.starts_at)} – {fmtDate(e.ends_at)} · {e.location}</div>
+                <div className="muted small">Регистрация до {fmtDate(e.registration_deadline)}</div>
               </div>
               {e.description && <p className="small" style={{ margin: 0 }}>{e.description}</p>}
               <div className={`seats ${e.seats_left === 0 ? "none" : ""}`}>
@@ -77,8 +79,8 @@ function Catalog() {
               {t ? (
                 <Link className="btn secondary" href="/tickets">Вы записаны · открыть билет</Link>
               ) : (
-                <button onClick={() => register(e)} disabled={busy === e.id || e.seats_left === 0}>
-                  {busy === e.id ? "Отправка…" : e.seats_left === 0 ? "Мест нет" : "Зарегистрироваться"}
+                <button onClick={() => register(e)} disabled={busy === e.id || closed || e.seats_left === 0}>
+                  {busy === e.id ? "Отправка…" : closed ? "Регистрация закрыта" : e.seats_left === 0 ? "Мест нет" : "Зарегистрироваться"}
                 </button>
               )}
               {msg?.eventId === e.id && <p className={`notice ${msg.kind}`} role="status">{msg.text}</p>}
