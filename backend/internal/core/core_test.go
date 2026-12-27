@@ -98,14 +98,33 @@ func newFixture(t *testing.T, n int) *fixture {
 	return f
 }
 
-// publishedEvent creates and publishes an event with the given capacity.
+// eventInput is a valid event that starts at the given time, lasts two hours
+// and accepts registrations until it starts.
+func (f *fixture) eventInput(startsAt time.Time, capacity int) core.CreateEventInput {
+	return core.CreateEventInput{
+		ClubID: f.clubID, Title: "Test event", Location: "Room 101",
+		StartsAt: startsAt, EndsAt: startsAt.Add(2 * time.Hour), RegistrationDeadline: startsAt,
+		Capacity: capacity,
+	}
+}
+
+// moveEvent shifts a stored event so that it starts at the given time. The API
+// does not allow events in the past, so tests of time rules change the row.
+func (f *fixture) moveEvent(t *testing.T, eventID int64, startsAt time.Time) {
+	t.Helper()
+	if _, err := f.pool.Exec(context.Background(),
+		`UPDATE events SET starts_at = $2, ends_at = $3, registration_deadline = $2 WHERE id = $1`,
+		eventID, startsAt, startsAt.Add(2*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// publishedEvent creates and publishes an event with the given capacity. It
+// starts in an hour, so both registration and check-in are open.
 func (f *fixture) publishedEvent(t *testing.T, capacity int) core.Event {
 	t.Helper()
 	ctx := context.Background()
-	e, err := f.svc.CreateEvent(ctx, f.organizer, core.CreateEventInput{
-		ClubID: f.clubID, Title: "Test event", Location: "Room 101",
-		StartsAt: time.Now().Add(48 * time.Hour), Capacity: capacity,
-	})
+	e, err := f.svc.CreateEvent(ctx, f.organizer, f.eventInput(time.Now().Add(time.Hour), capacity))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -264,7 +283,52 @@ func TestV03_SameStudentRepeatedRequests(t *testing.T) {
 	t.Logf("RESULT V-03c: 20 concurrent requests by one student: 1 registration created, all 20 responses carry the same ticket; counter=%d", counter)
 }
 
+// FR-04: registration closes at the deadline even if the event has not started
+// and has free seats. An existing registration stays valid.
+func TestV03_RegistrationClosesAtDeadline(t *testing.T) {
+	f := newFixture(t, 2)
+	ctx := context.Background()
+	e := f.publishedEvent(t, 5)
+	reg, _, err := f.svc.Register(ctx, f.students[0], e.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(ctx,
+		`UPDATE events SET registration_deadline = now() - interval '1 minute' WHERE id = $1`, e.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := f.svc.Register(ctx, f.students[1], e.ID); !errors.Is(err, core.ErrEventNotOpen) {
+		t.Fatalf("register after deadline: %v, want ErrEventNotOpen", err)
+	}
+	again, created, err := f.svc.Register(ctx, f.students[0], e.ID)
+	if err != nil || created || again.ID != reg.ID {
+		t.Fatalf("repeat after deadline: created=%v err=%v", created, err)
+	}
+	if counter, active, _ := f.dbCounts(t, e.ID); counter != 1 || active != 1 {
+		t.Fatalf("counter=%d active=%d, want 1/1", counter, active)
+	}
+	t.Logf("RESULT V-03d: after the deadline a new registration is rejected with free seats left; the earlier ticket stays valid")
+}
+
 // ---------------------------------------------------------------- V-04 cancellation
+
+func TestV04_CannotCancelAfterStart(t *testing.T) {
+	f := newFixture(t, 1)
+	ctx := context.Background()
+	e := f.publishedEvent(t, 5)
+	reg, _, err := f.svc.Register(ctx, f.students[0], e.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.moveEvent(t, e.ID, time.Now().Add(-time.Minute))
+	if _, err := f.svc.CancelRegistration(ctx, f.students[0], reg.ID); !errors.Is(err, core.ErrEventStarted) {
+		t.Fatalf("cancel after start: %v, want ErrEventStarted", err)
+	}
+	if counter, active, _ := f.dbCounts(t, e.ID); counter != 1 || active != 1 {
+		t.Fatalf("counter=%d active=%d, want 1/1", counter, active)
+	}
+	t.Logf("RESULT V-04b: cancellation after the start is rejected; the seat count is unchanged")
+}
 
 func TestV04_RepeatedCancellationReleasesSeatOnce(t *testing.T) {
 	f := newFixture(t, 2)
@@ -412,6 +476,42 @@ func TestV05_CannotCancelAfterCheckIn(t *testing.T) {
 	t.Logf("RESULT V-05c: a ticket used for check-in cannot be cancelled afterwards")
 }
 
+// Tickets are accepted from two hours before the start until the end.
+func TestV05_CheckInOnlyWithinEventWindow(t *testing.T) {
+	f := newFixture(t, 1)
+	ctx := context.Background()
+	e := f.publishedEvent(t, 5)
+	reg, _, err := f.svc.Register(ctx, f.students[0], e.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	steps := []struct {
+		startsAt time.Time
+		want     string
+		attended int
+	}{
+		{now.Add(72 * time.Hour), core.CheckInTooEarly, 0},
+		{now.Add(core.CheckInOpensBefore + time.Minute), core.CheckInTooEarly, 0},
+		{now.Add(-2*time.Hour - time.Minute), core.CheckInEventEnded, 0}, // ended a minute ago
+		{now.Add(core.CheckInOpensBefore - time.Minute), core.CheckInOK, 1},
+		{now.Add(-time.Hour), core.CheckInAlready, 1}, // in progress
+	}
+	for _, s := range steps {
+		f.moveEvent(t, e.ID, s.startsAt)
+		res, err := f.svc.CheckIn(ctx, f.organizer, e.ID, reg.TicketCode)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _, attended := f.dbCounts(t, e.ID)
+		if res.Result != s.want || attended != s.attended {
+			t.Fatalf("start %s: got %s with %d attendance rows, want %s with %d",
+				s.startsAt.Sub(now), res.Result, attended, s.want, s.attended)
+		}
+	}
+	t.Logf("RESULT V-05d: scans earlier than 2 h before the start and after the end are rejected; scans inside the window are accepted")
+}
+
 // ---------------------------------------------------------------- V-01 access
 
 func TestV01_ServerSideAccessControl(t *testing.T) {
@@ -430,13 +530,11 @@ func TestV01_ServerSideAccessControl(t *testing.T) {
 		err  error
 	}{
 		{"student creates event", func() error {
-			_, err := f.svc.CreateEvent(ctx, st, core.CreateEventInput{ClubID: f.clubID, Title: "x", Location: "y",
-				StartsAt: time.Now().Add(time.Hour), Capacity: 1})
+			_, err := f.svc.CreateEvent(ctx, st, f.eventInput(time.Now().Add(time.Hour), 1))
 			return err
 		}()},
 		{"organizer of another club creates event here", func() error {
-			_, err := f.svc.CreateEvent(ctx, other.organizer, core.CreateEventInput{ClubID: f.clubID, Title: "x", Location: "y",
-				StartsAt: time.Now().Add(time.Hour), Capacity: 1})
+			_, err := f.svc.CreateEvent(ctx, other.organizer, f.eventInput(time.Now().Add(time.Hour), 1))
 			return err
 		}()},
 		{"organizer of another club checks in", func() error {
@@ -473,12 +571,19 @@ func TestV02_EventValidationAndDraftVisibility(t *testing.T) {
 	_, err := f.svc.CreateEvent(ctx, f.organizer, core.CreateEventInput{ClubID: f.clubID, Capacity: 0,
 		StartsAt: time.Now().Add(-time.Hour)})
 	var ve *core.ValidationError
-	if !errors.As(err, &ve) || len(ve.Fields) != 4 {
-		t.Fatalf("got %v, want validation error on title, location, starts_at, capacity", err)
+	if !errors.As(err, &ve) || len(ve.Fields) != 6 {
+		t.Fatalf("got %v, want validation error on title, location, starts_at, ends_at, registration_deadline, capacity", err)
 	}
 
-	draft, err := f.svc.CreateEvent(ctx, f.organizer, core.CreateEventInput{ClubID: f.clubID, Title: "Draft",
-		Location: "Hall", StartsAt: time.Now().Add(time.Hour), Capacity: 3})
+	late := f.eventInput(time.Now().Add(time.Hour), 3)
+	late.EndsAt = late.StartsAt
+	late.RegistrationDeadline = late.StartsAt.Add(time.Minute)
+	if _, err := f.svc.CreateEvent(ctx, f.organizer, late); !errors.As(err, &ve) || len(ve.Fields) != 2 ||
+		ve.Fields["ends_at"] == "" || ve.Fields["registration_deadline"] == "" {
+		t.Fatalf("got %v, want validation error on ends_at and registration_deadline", err)
+	}
+
+	draft, err := f.svc.CreateEvent(ctx, f.organizer, f.eventInput(time.Now().Add(time.Hour), 3))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -494,7 +599,7 @@ func TestV02_EventValidationAndDraftVisibility(t *testing.T) {
 	if _, created, err := f.svc.Register(ctx, f.students[0], draft.ID); err != nil || !created {
 		t.Fatalf("register after publish: %v", err)
 	}
-	t.Logf("RESULT V-02: invalid event rejected with 4 field errors; draft hidden from students until published")
+	t.Logf("RESULT V-02: invalid event rejected with 6 field errors; end before start and deadline after start rejected; draft hidden from students until published")
 }
 
 // ---------------------------------------------------------------- V-06 report
@@ -523,8 +628,8 @@ func TestV06_ReportMatchesStoredRecords(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	f.svc.CheckIn(ctx, f.organizer, e.ID, regs[0].TicketCode)   //nolint:errcheck // repeated scan
-	f.svc.CheckIn(ctx, f.organizer, e.ID, regs[4].TicketCode)   //nolint:errcheck // cancelled ticket
+	f.svc.CheckIn(ctx, f.organizer, e.ID, regs[0].TicketCode)    //nolint:errcheck // repeated scan
+	f.svc.CheckIn(ctx, f.organizer, e.ID, regs[4].TicketCode)    //nolint:errcheck // cancelled ticket
 	f.svc.CheckIn(ctx, f.organizer, e.ID, "UNKNOWN-TICKET-CODE") //nolint:errcheck
 
 	rep, err := f.svc.EventReport(ctx, f.organizer, e.ID)

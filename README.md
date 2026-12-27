@@ -31,14 +31,14 @@ The prototype runs locally with Docker Compose and uses synthetic demo accounts 
 
 | Step | What works | Correctness guarantee |
 |---|---|---|
-| Publish | An organizer creates a draft for their club and publishes it. Students cannot see drafts. | Organizer scope is checked on the server, with field validation. |
-| Register | A student sees the free seats and registers. | One conditional `UPDATE` takes the seat in the same transaction as the registration row. A partial unique index allows at most one active registration per student. A repeated request returns the same ticket. |
+| Publish | An organizer creates a draft for their club (start, end, registration deadline, seats) and publishes it. Students cannot see drafts. | Organizer scope is checked on the server, with field validation. The end must be after the start and the deadline not after the start. |
+| Register | A student sees the free seats and the deadline and registers. After the deadline registration is closed. | One conditional `UPDATE` takes the seat in the same transaction as the registration row. A partial unique index allows at most one active registration per student. A repeated request returns the same ticket. |
 | Ticket | Each registration has a random ticket code shown as a QR code in "My tickets". | 120-bit random code, unique in the database. |
-| Cancel | A student cancels and the seat is released. | Releasing the seat twice is impossible. A ticket cannot be cancelled after check-in. |
-| Check-in | An organizer scans the QR with the laptop/phone camera or types the code. | The attendance primary key is the registration, and the insert uses `ON CONFLICT DO NOTHING`, so a repeated scan reports "already checked in". Unknown, cancelled and wrong-event tickets are rejected. Every scan is logged. |
+| Cancel | A student cancels and the seat is released. | Releasing the seat twice is impossible. A ticket cannot be cancelled after check-in or after the event has started. |
+| Check-in | An organizer scans the QR with the laptop/phone camera or types the code, from 2 hours before the start until the end of the event. | The attendance primary key is the registration, and the insert uses `ON CONFLICT DO NOTHING`, so a repeated scan reports "already checked in". Unknown, cancelled and wrong-event tickets and scans outside the check-in window are rejected. Every scan is logged. |
 | Report | Totals, a participant table and a CSV export. | Built from one database snapshot. A consistency check compares the seat counter with the stored registrations and attendance. |
 
-**Not implemented yet:** notifications and the background worker (River), SSE live updates (pages poll every 5 s), the event catalog filters, event editing and cancellation by organizers, the administrator role UI, real authentication (AITU SSO), PWA/offline mode, OpenAPI description, CI, load testing (V-08) and backup recovery (V-09).
+**Not implemented yet:** notifications and the background worker (River), SSE live updates (pages poll every 5 s), the event catalog filters, PDF export of the report (CSV only), event editing and cancellation by organizers, the administrator role UI, real authentication (AITU SSO), PWA/offline mode, OpenAPI description, CI, load testing (V-08) and backup recovery (V-09).
 
 ### Verification results
 
@@ -49,9 +49,12 @@ Run `make verify`. It starts PostgreSQL, recreates a test database, runs `go vet
 | V-03a | 2 students request the last seat at once, repeated in 50 independent events | Exactly 1 confirmed and 1 "event full" in every round |
 | V-03b | 1,000 simultaneous attempts for 100 seats (the example from issue #1) | Exactly 100 confirmed, 900 rejected, counter = 100 |
 | V-03c | 20 simultaneous requests from one student | 1 registration, the same ticket in every response |
+| V-03d | Registration after the deadline with free seats left | Rejected; earlier tickets stay valid |
 | V-04 | 10 simultaneous cancellations of one registration | Seat released once |
+| V-04b | Cancellation after the event has started | Rejected; seat count unchanged |
 | V-05a | 20 scans of one QR ticket (10 simultaneous + 10 sequential) | 1 attendance record; 19 scans "already checked in" |
 | V-05b/c | Unknown, wrong-event and cancelled tickets; cancelling after check-in | Rejected; no records created |
+| V-05d | Scans more than 2 hours before the start, inside the window and after the end | Accepted only inside the window |
 | V-01, V-02 | Wrong role or another club's organizer; invalid event data; drafts | Rejected on the server |
 | V-06 | Report on a known data set | Totals equal the stored rows; consistency check passes |
 | E2E | The full flow over HTTP: publish, register, last-seat race, double scan, report, CSV | As above, through the real API |
@@ -132,7 +135,7 @@ make down
 
 **Demo script (about 3 minutes):**
 
-1. Log in as **Demo Organizer**, create an event with 2 seats and publish it.
+1. Log in as **Demo Organizer**, create an event with 2 seats and publish it. The form suggests a start in one hour, so check-in is already open. For an event that starts later, check-in opens 2 hours before the start.
 2. In a second browser window (or a private window), log in as **Demo Student 01** and register. The ticket with its QR code appears in "My tickets".
 3. Log in as Student 02 and Student 03 in two more windows, then press "Register" in both. Only one gets the last seat; the other sees "no seats left". The automated test V-03a covers the truly simultaneous case.
 4. As the organizer, open "Отметка QR" and scan Student 01's QR with the camera, or paste the code. Scan it again: the result is "already checked in" and no second record is created.

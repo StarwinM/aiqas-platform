@@ -4,7 +4,7 @@ export type Role = "student" | "organizer" | "admin";
 export type User = { id: number; email: string; full_name: string; role: Role };
 export type EventT = {
   id: number; club_id: number; club_name: string; title: string; description: string;
-  location: string; starts_at: string; capacity: number; registered_count: number;
+  location: string; starts_at: string; ends_at: string; registration_deadline: string; capacity: number; registered_count: number;
   seats_left: number; status: "draft" | "published" | "cancelled"; published_at?: string;
 };
 export type Registration = {
@@ -13,7 +13,8 @@ export type Registration = {
 };
 export type Ticket = Registration & { event: EventT; checked_in_at?: string };
 export type CheckInResult = {
-  result: "checked_in" | "already_checked_in" | "unknown_ticket" | "wrong_event" | "cancelled_ticket";
+  result: "checked_in" | "already_checked_in" | "unknown_ticket" | "wrong_event" | "cancelled_ticket"
+    | "too_early" | "event_ended";
   registration_id?: number; student_name?: string; checked_in_at?: string;
 };
 export type Report = {

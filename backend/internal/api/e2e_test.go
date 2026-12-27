@@ -122,7 +122,10 @@ func TestE2E_CoreFlow_PublishRegisterLastSeatScanReport(t *testing.T) {
 	var ev core.Event
 	code := org.do("POST", "/api/events", map[string]any{
 		"club_id": clubID, "title": "AIQAS demo meetup", "location": "C1.2.240",
-		"starts_at": time.Now().Add(72 * time.Hour).UTC().Format(time.RFC3339), "capacity": 2,
+		"starts_at":             time.Now().Add(time.Hour).UTC().Format(time.RFC3339),
+		"ends_at":               time.Now().Add(3 * time.Hour).UTC().Format(time.RFC3339),
+		"registration_deadline": time.Now().Add(30 * time.Minute).UTC().Format(time.RFC3339),
+		"capacity":              2,
 	}, &ev)
 	if code != 201 || ev.Status != "draft" {
 		t.Fatalf("create: HTTP %d %+v", code, ev)

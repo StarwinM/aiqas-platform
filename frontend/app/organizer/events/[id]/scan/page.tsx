@@ -13,6 +13,8 @@ const LABELS: Record<CheckInResult["result"], { kind: "ok" | "warn" | "bad"; tex
   unknown_ticket: { kind: "bad", text: "Билет не найден" },
   wrong_event: { kind: "bad", text: "Билет на другое мероприятие" },
   cancelled_ticket: { kind: "bad", text: "Билет отменён" },
+  too_early: { kind: "bad", text: "Рано: отметка открывается за 2 часа до начала" },
+  event_ended: { kind: "bad", text: "Мероприятие уже закончилось" },
 };
 
 type LogItem = CheckInResult & { at: string; code: string };

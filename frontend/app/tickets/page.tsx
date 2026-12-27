@@ -33,8 +33,10 @@ function Tickets() {
       await api(`/registrations/${t.id}/cancel`, { method: "POST" });
       load();
     } catch (e) {
-      setError(e instanceof ApiError && e.code === "already_checked_in"
-        ? "Посещение уже отмечено — регистрацию нельзя отменить." : "Не удалось отменить регистрацию.");
+      const code = e instanceof ApiError ? e.code : "";
+      setError(code === "already_checked_in" ? "Посещение уже отмечено — регистрацию нельзя отменить."
+        : code === "event_started" ? "Мероприятие уже началось — регистрацию нельзя отменить."
+          : "Не удалось отменить регистрацию.");
     }
   }
 
@@ -59,7 +61,9 @@ function Tickets() {
                 <code className="ticket">{t.ticket_code}</code>
                 {t.checked_in_at
                   ? <p className="notice ok">Отмечено: {fmtDate(t.checked_in_at)}</p>
-                  : <button className="secondary" onClick={() => cancel(t)}>Отменить регистрацию</button>}
+                  : new Date(t.event.starts_at) > new Date()
+                    ? <button className="secondary" onClick={() => cancel(t)}>Отменить регистрацию</button>
+                    : <p className="muted small">Мероприятие началось — отменить регистрацию нельзя.</p>}
               </>
             ) : (
               <p className="notice warn">Билет недействителен: регистрация отменена {fmtDate(t.cancelled_at)}.</p>
