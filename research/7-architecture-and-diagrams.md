@@ -18,7 +18,7 @@ Core entities: User, University, Membership, Club, Event, Registration, Attendan
 
 7.3 Architecture diagrams
 
-The diagrams describe the planned P0 system. Their editable originals were recovered from the existing AIQAS drawings in Winter. Matching .excalidraw, SVG and PNG files are included in the versioned diagram materials. The use-case export includes the full drawing bounds and all three roles.
+The diagrams describe the planned P0 system. Their editable originals were recovered from the existing AIQAS drawings in Winter. Matching .excalidraw, SVG and PNG files (Mermaid source for the ER diagram) are included in the versioned diagram materials. The use-case export includes the full drawing bounds and all three roles.
 
 Source index [E3]: https://github.com/StarwinM/aiqas-platform/tree/prob-period-1/diagrams
 
@@ -45,3 +45,23 @@ The frontend calls a Go modular monolith through an OpenAPI-described HTTP inter
 
 
 Figure 3. Draft Component Diagram. Winter source aiqas-components.excalidraw. Task DEMO-29.
+
+7.3.4 Entity-relationship diagram
+
+The diagram shows the database schema of the prototype after migrations 0001_core_flow and 0002_registration_deadline: eight tables with keys, relationships and the main constraints. The service table schema_migrations is omitted.
+
+
+
+Figure 3a. AIQAS entity-relationship diagram of the implemented schema. Source: [aiqas-er.mmd](../diagrams/src/aiqas-er.mmd), exports: [SVG](../diagrams/exports/aiqas-er.svg), [PNG](../diagrams/exports/aiqas-er.png). Task DEMO-29.
+
+![AIQAS entity-relationship diagram](../diagrams/exports/aiqas-er.png)
+
+How the schema supports the P0 rules:
+
+- **No overbooking (FR-05).** events.registered_count changes only in the same transaction as a registration row, and a CHECK constraint keeps it between 0 and capacity.
+- **No duplicate registration (FR-06).** A partial unique index on registrations (event_id, user_id) covers active rows only, so a cancelled registration stays in the history and the student can register again.
+- **One attendance record per ticket (FR-09).** registration_id is the primary key of attendance, so a repeated scan cannot add a second row.
+- **Scan history.** scan_log keeps every scan, including unknown codes. For this reason ticket_code there is plain text and not a foreign key.
+- **Access scope (FR-02).** club_organizers connects organizers with the clubs whose events they manage.
+
+Difference from the planned model in 7.2: University, Membership, NotificationJob and AuditLog are not implemented yet, and club membership is limited to organizers. Achievement and Proposal remain P1.

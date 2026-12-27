@@ -14,6 +14,11 @@ drawings through their editable Excalidraw clipboard representation. A standard
 Excalidraw scene wrapper was added for file opening; full-bounds SVG/PNG exports
 were generated from the same elements. The Winter app drawings were retained.
 
+## Database diagram
+
+- diagrams/src/aiqas-er.mmd — entity-relationship diagram in Mermaid, drawn from
+  the SQL migrations; exports are diagrams/exports/aiqas-er.svg and .png
+
 ## Prototype
 
 High-fidelity P0 mockups are HTML files in prototype/src/hifi/ with PNG exports in
