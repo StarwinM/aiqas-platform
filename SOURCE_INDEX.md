@@ -16,8 +16,9 @@ were generated from the same elements. The Winter app drawings were retained.
 
 ## Prototype
 
-Paper exports are in prototype/exports/paper-*.png. The Paper file URL is in the
-README. Five added P0 scenario drawings have editable SVGs in prototype/src/ and
+High-fidelity P0 mockups are HTML files in prototype/src/hifi/ with PNG exports in
+prototype/exports/hifi-*.png. They replace the Paper exports of stage 1, which
+remain at tag prob-period-1. Five added P0 scenario drawings have editable SVGs in prototype/src/ and
 matching PNGs in prototype/exports/. These are static mockups, not a working app.
 
 ## Research and verification

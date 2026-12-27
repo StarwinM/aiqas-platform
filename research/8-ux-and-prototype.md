@@ -2,25 +2,49 @@
 
 8 UX and prototype
 
-Design source: AIQAS 0.1 in Paper — https://app.paper.design/file/01M4N0NETW9ZS7E1S9XRYVX5NA/p-1-0
+Design source: HTML files in [prototype/src/hifi](../prototype/src/hifi/) with matching PNG exports in [prototype/exports](../prototype/exports/). Open the HTML files in a browser at a width of 1440 px.
 
-Three original desktop mockups appear below, followed by five low-fidelity scenario drawings in Section 8.4. Together they show the interface direction and main P0 interactions. They are static designs, not an implemented or user-tested app. Names, dates, counts, XP, and rewards are illustrative. Related task: DEMO-30.
+Three high-fidelity desktop mockups appear below, followed by five low-fidelity scenario drawings in Section 8.4. Together they show the interface direction and the main P0 interactions. They are static designs, not a user-tested app. Names, dates and counts are illustrative. Related task: DEMO-30.
+
+Revision of December 2026. The first version of the high-fidelity mockups (AIQAS 0.1 in Paper, submitted at tag [prob-period-1](https://github.com/StarwinM/aiqas-platform/tree/prob-period-1/prototype/exports)) showed features outside P0. After feedback the mockups were aligned with the P0 scope:
+
+| Removed from the mockups | Reason |
+|---|---|
+| Level, XP, badges, streak, "My rewards", "Hall of fame" | Achievements and gamification are P1/P2 (FR-13) |
+| "Loyalty points" and "Gold badge" target | The same; also not supported by the survey (Section 2) |
+| "Create your own event" proposal card | Student initiatives are P1 (FR-13) |
+| Certificate step and home dashboard | Not in the requirements |
+| Student access to "Admin panel" | Roles are separated (FR-02): students and organizers have different menus |
+
+| Added to the mockups | Requirement |
+|---|---|
+| Free seats out of the total, full and closed states, registration deadline | FR-04, FR-05 |
+| "You are registered" status and a link to the ticket | FR-06, FR-08 |
+| Ticket cancellation, cancelled and changed events | FR-07, FR-08, FR-11 |
+| Date and "with free seats" filters | FR-03 |
+| Check-in time, cancelled registrations, CSV/PDF export and data check | FR-09, FR-10 |
+
+The prototype implements the main flow but does not follow this visual style yet. Topic, date and seat filters, search, notifications, event editing and cancellation, and PDF export are shown in the mockups but not implemented; the README lists the current state.
 
 8.1 Events discovery and registration
 
-The student searches/filters the catalog, reviews event summaries and remaining places, and chooses Join Now / RSVP. This supports FR-03 and entry to FR-05. Section 8.4 supplies event details, registration confirmation, full-capacity and unknown-result states.
+The student searches/filters the catalog, reviews event summaries, the registration deadline and remaining places, and chooses Register. This supports FR-03 and entry to FR-05. Section 8.4 supplies event details, registration confirmation, full-capacity and unknown-result states.
 
 
 
-Figure 4. Events catalog exported from the existing Paper artboard.
+Figure 4. Event catalog. Source: [events.html](../prototype/src/hifi/events.html).
 
-8.2 Profile and personal ticket
+![Event catalog](../prototype/exports/hifi-events.png)
 
-The student sees their profile and upcoming-event entry pass, illustrating FR-08. XP/rewards are a future direction outside P0. Section 8.4 adds ticket status, cancellation, and invalid-ticket behavior. Verified attendance does not automatically constitute a verified skill.
+8.2 Personal tickets
+
+The student sees the entry QR code, ticket status and cancellation, illustrating FR-07 and FR-08. Section 8.4 adds ticket status, cancellation, and invalid-ticket behavior. Verified attendance does not automatically constitute a verified skill.
 
 
 
-Figure 5. Profile and entry pass exported from the existing Paper artboard.
+Figure 5. Personal tickets. Source: [ticket.html](../prototype/src/hifi/ticket.html).
+
+![Personal tickets](../prototype/exports/hifi-ticket.png)
 
 8.3 Participant management
 
@@ -28,7 +52,9 @@ The panel shows registration/check-in summaries, participants, attendance status
 
 
 
-Figure 6. Admin Panel exported from the existing Paper artboard. Displayed figures are sample design data.
+Figure 6. Organizer event page. Source: [organizer.html](../prototype/src/hifi/organizer.html). Displayed figures are sample design data.
+
+![Organizer event page](../prototype/exports/hifi-organizer.png)
 
 The added drawings cover student/organizer P0 flows, key success/failure states, and a mobile sequence. Next, review them with the three roles and record revisions, followed by implementation/device testing. Static mockups do not establish usability or complete the implementation/testing parts of DEMO-30.
 

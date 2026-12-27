@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>AIQAS P0 mockup: my tickets</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<aside>
+  <div class="logo"><i style="color:#fff"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 10 10-5 10 5-10 5z"/><path d="M6 12v5c3 2.5 9 2.5 12 0v-5"/></svg></i><span>AIQAS<small>STUDENT EVENTS</small></span></div>
+  <a><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Events</a>
+  <a class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4z"/><path d="M14 6v12"/></svg>My tickets</a>
+  <a class="bottom"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/></svg>Log out</a>
+</aside>
+<main>
+<header><h1 class="grow">My tickets</h1><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20h4"/></svg><span class="avatar">AS</span></header>
+<div class="chips"><span class="chip on">All</span><span class="chip">Upcoming</span><span class="chip">Past</span><span class="chip">Cancelled</span></div>
+<section class="card" style="display:grid;grid-template-columns:1fr 300px;gap:44px;padding:38px">
+  <div class="stack" style="gap:20px">
+    <div class="row"><span class="pill ok">Registration confirmed</span><span class="muted">Design Club</span></div>
+    <h1>Interface Design Workshop</h1>
+    <div class="stack" style="gap:10px"><div class="meta"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>18 March 2027, 14:00–16:00 (Astana time)</div><div class="meta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.5 7-11a7 7 0 0 0-14 0c0 4.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Room C1.1.120</div><div class="meta"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6M16 5a3.5 3.5 0 0 1 0 6.500M18 14.500c2.3.700 3.5 2.7 3.5 5.5"/></svg>Registered to: Aruzhan S.</div></div>
+    <div style="background:var(--blue-soft);color:#1b4779;border-radius:18px;padding:16px 20px">Show this code to the organizer at the entrance. Check-in opens two hours before the start. Each ticket is counted once.</div>
+    <div class="row" style="margin-top:auto"><span class="btn ghost">Cancel registration</span><span class="muted small">You can cancel until the event starts. The seat goes to another student.</span></div>
+  </div>
+  <div class="stack" style="align-items:center;text-align:center;background:var(--bg);border-radius:24px;padding:26px"><img src="sample-qr.svg" width="236" height="236" alt="Sample QR code"><div><span class="muted small">Ticket code</span><br><b style="letter-spacing:.06em">DEMO-1042</b></div></div>
+</section>
+<section style="display:grid;grid-template-columns:repeat(2,1fr);gap:22px">
+  <article class="card stack"><div class="row between"><span class="muted small">IT Club</span><span class="pill warn">Time changed</span></div><h2>Git for Student Projects</h2><div class="meta"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>26 March 2027, 15:00–17:00 <s class="muted">14:00–16:00</s></div><div class="meta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.5 7-11a7 7 0 0 0-14 0c0 4.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Room C1.3.310</div><div class="row"><span class="btn">Show QR code</span><span class="btn ghost">Cancel registration</span></div></article>
+  <article class="card stack"><div class="row between"><span class="muted small">Chess Club</span><span class="pill bad">Cancelled, not valid for entry</span></div><h2>Rapid Chess Evening</h2><div class="meta"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>15 March 2027, 18:00–20:00</div><div class="meta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.5 7-11a7 7 0 0 0-14 0c0 4.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Room C1.2.240</div><div class="row"><span class="btn ghost">Open event</span><span class="muted small">Cancelled by you on 9 March</span></div></article>
+</section>
+<footer>Mockup of the P0 scope. Names, events and numbers are sample data.</footer>
+</main>
+</body>
+</html>
