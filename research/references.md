@@ -48,7 +48,7 @@ https://doi.org/10.1109/ITIS57155.2022.10009978
 
 https://doi.org/10.24191/jmcs.v10i2.4265
 
-[L12] Ayop, Z., Yee, C., Anawar, S., Hamid, E., Syahrul, M. (2018). Location-aware Event Attendance System using QR Code and GPS Technology. International Journal of Advanced Computer Science and Applications, 9(9). Direct analogue outside the main five-year window.
+[L12] Ayop, Z., Lin, C. Y., Anawar, S., Hamid, E., Azhar, M. S. (2018). Location-aware Event Attendance System using QR Code and GPS Technology. International Journal of Advanced Computer Science and Applications, 9(9). Direct analogue outside the main five-year window.
 
 https://doi.org/10.14569/ijacsa.2018.090959
 
