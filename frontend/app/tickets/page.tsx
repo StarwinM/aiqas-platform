@@ -28,7 +28,9 @@ function Tickets() {
   }, [load]);
 
   async function cancel(t: Ticket) {
-    if (!window.confirm(`Отменить регистрацию на «${t.event.title}»? Место освободится для других.`)) return;
+    const open = new Date(t.event.registration_deadline) > new Date();
+    if (!window.confirm(`Отменить регистрацию на «${t.event.title}»? ${open
+      ? "Место освободится для других." : "Регистрация закрыта, поэтому записаться снова не получится."}`)) return;
     try {
       await api(`/registrations/${t.id}/cancel`, { method: "POST" });
       load();
